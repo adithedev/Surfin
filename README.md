@@ -50,7 +50,7 @@ flowchart LR
 
 ## Two engines
 
-| | Research engine (`research/`) | Live engine (`api/surfin_ml.py`) |
+| | Research engine (`research/`) | Live engine (`surfin_ml.py`) |
 |---|---|---|
 | Emotion model | DistilRoBERTa transformer (Hugging Face) | Explainable lexicon model with negation, intensifiers, emoji, Hinglish |
 | Drift signals | valence, negative ratio, moving average, dominant emotion, negative streak | EWMA z-score, CUSUM, trend slope, low-mood streak |

@@ -1,4 +1,4 @@
-import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
+import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import surfin_ml as ml
 def test_emotions():
     assert ml.analyze_emotion("I feel so anxious and scared")["top_emotion"] == "fear"

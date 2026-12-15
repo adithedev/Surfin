@@ -124,7 +124,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 async function api(p,b){const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});if(!r.ok)throw new Error(r.status);return r.json()}
 async function go(){const text=$('t').value.trim();if(!text)return;
  try{const r=await api('/api/analyze',{text,mood,history:H.slice(-60)});r.timestamp=new Date().toISOString();r.text=text;H.push(r);save();$('t').value='';show(r)}
- catch(e){$('exp').textContent='Could not reach the API. Start the server with python app.py and try again.'}}
+ catch(e){$('exp').textContent='Could not reach the API ('+e.message+'). Open /api/health on this site to check the backend.'}}
 function show(r){$('cnt').textContent=H.length+' entries stored locally';
  $('emo').textContent=r.top_emotion;$('emo').style.color=C[r.top_emotion];
  $('ds').textContent=r.drift_score.toFixed(2);$('dl').textContent=r.drift_level;$('dl').className='tag '+r.drift_level;
