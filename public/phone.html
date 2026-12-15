@@ -199,6 +199,8 @@ html, body {
 
 @media (max-width:520px){html,body{background:#fff}.phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none}}
 @media (max-width:520px) and (pointer:coarse){.status-bar{display:none}}
+#driftToast{position:absolute;left:14px;right:14px;bottom:92px;z-index:90;background:#fff;border:2px solid #4a9eff;border-radius:18px;padding:12px 14px;box-shadow:0 12px 30px rgba(20,38,58,.2);transform:translateY(24px);opacity:0;pointer-events:none;transition:all .35s cubic-bezier(.2,.9,.3,1.1);font-size:.78rem;color:#2d3748}
+#driftToast.show{transform:none;opacity:1;pointer-events:all}.dt-h{display:flex;justify-content:space-between;margin-bottom:4px;font-size:.8rem}.dt-h span{color:#718096}.dt-s{margin-top:6px;color:#b4690e}
 </style>
 </head>
 <body>
@@ -238,7 +240,7 @@ html, body {
       <div class="nav-item active" onclick="phoneGoTo('s-bubbles')"><span class="ni-icon">🫧</span><span class="ni-label">Feel</span></div>
       <div class="nav-item" onclick="phoneGoTo('s-journal')"><span class="ni-icon">📓</span><span class="ni-label">Journal</span></div>
       <div class="nav-item" onclick="phoneGoTo('s-chat')"><span class="ni-icon">💬</span><span class="ni-label">Chat</span></div>
-      <div class="nav-item"><span class="ni-icon">📊</span><span class="ni-label">Stats</span></div>
+      <div class="nav-item" onclick="showDrift()"><span class="ni-icon">📊</span><span class="ni-label">Stats</span></div>
     </div>
     <div class="sos-btn" onclick="openSOS()"><span class="sos-icon">🆘</span><span>SOS</span></div>
   </div>
@@ -329,7 +331,7 @@ html, body {
       <div class="nav-item" onclick="phoneGoTo('s-bubbles')"><span class="ni-icon">🫧</span><span class="ni-label">Feel</span></div>
       <div class="nav-item active" onclick="phoneGoTo('s-journal')"><span class="ni-icon">📓</span><span class="ni-label">Journal</span></div>
       <div class="nav-item" onclick="phoneGoTo('s-chat')"><span class="ni-icon">💬</span><span class="ni-label">Chat</span></div>
-      <div class="nav-item"><span class="ni-icon">📊</span><span class="ni-label">Stats</span></div>
+      <div class="nav-item" onclick="showDrift()"><span class="ni-icon">📊</span><span class="ni-label">Stats</span></div>
     </div>
     <div class="sos-btn" onclick="openSOS()"><span class="sos-icon">🆘</span><span>SOS</span></div>
   </div>
@@ -354,7 +356,7 @@ html, body {
       <div class="nav-item" onclick="phoneGoTo('s-bubbles')"><span class="ni-icon">🫧</span><span class="ni-label">Feel</span></div>
       <div class="nav-item" onclick="phoneGoTo('s-journal')"><span class="ni-icon">📓</span><span class="ni-label">Journal</span></div>
       <div class="nav-item active" onclick="phoneGoTo('s-chat')"><span class="ni-icon">💬</span><span class="ni-label">Chat</span></div>
-      <div class="nav-item"><span class="ni-icon">📊</span><span class="ni-label">Stats</span></div>
+      <div class="nav-item" onclick="showDrift()"><span class="ni-icon">📊</span><span class="ni-label">Stats</span></div>
     </div>
     <div class="sos-btn" onclick="openSOS()"><span class="sos-icon">🆘</span><span>SOS</span></div>
   </div>
@@ -418,7 +420,6 @@ function doLogin() {
   userName = name;
   userId = 'user_' + name.toLowerCase().replace(/\s+/g,'_');
   document.getElementById('greet-name').textContent = name;
-  callBackend('/api/login', {name}, (r) => { if (r && r.user_id) userId = r.user_id; });
   phoneGoTo('s-bubbles');
 }
 
@@ -589,8 +590,29 @@ function callBackend(endpoint, data, callback) {
 function sendToML(text) {
   callBackend('/api/analyze', {text, user_id: userId}, (result) => {
     if (!result || result.error) return;
+    try {
+      const h = JSON.parse(localStorage.getItem('surfin_h')||'[]');
+      result.text = text; result.timestamp = new Date().toISOString();
+      h.push(result); localStorage.setItem('surfin_h', JSON.stringify(h.slice(-200)));
+    } catch(e) {}
     if (result.sos_trigger || result.risk_level === 'CRISIS') setTimeout(openSOS, 600);
+    showDrift(result);
   });
+}
+
+function showDrift(r) {
+  let h = []; try { h = JSON.parse(localStorage.getItem('surfin_h')||'[]'); } catch(e) {}
+  r = r || h[h.length-1];
+  let box = document.getElementById('driftToast');
+  if (!box) { box = document.createElement('div'); box.id = 'driftToast'; box.onclick = () => box.classList.remove('show'); document.querySelector('.phone').appendChild(box); }
+  const lv = r ? r.drift_level : 'LEARNING';
+  const col = {NORMAL:'#2aa897',LEARNING:'#4a9eff',WATCH:'#d58a0b',ELEVATED:'#e5484d',HIGH:'#e5484d'}[lv] || '#4a9eff';
+  box.style.borderColor = col;
+  const msg = r ? (r.drift_message + ' ' + (r.drift_action||'')) : 'No entries yet. Write a journal entry to start building your baseline.';
+  const sig = r && r.signals_triggered && r.signals_triggered.length ? '<div class="dt-s">' + r.signals_triggered.map(x => '• ' + x.replace(/</g,'&lt;')).join('<br>') + '</div>' : '';
+  box.innerHTML = '<div class="dt-h"><b style="color:' + col + '">' + lv + '</b><span>drift ' + (r ? r.drift_score.toFixed(2) : '–') + ' · ' + h.length + ' entries</span></div><div class="dt-m"></div>' + sig;
+  box.querySelector('.dt-m').textContent = msg;
+  box.classList.add('show'); clearTimeout(box._t); box._t = setTimeout(() => box.classList.remove('show'), 9000);
 }
 
 // ─── CHAT ─────────────────────────────────────────────────────────────────────
