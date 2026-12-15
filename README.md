@@ -1,96 +1,90 @@
-# 🌊 Surfin Website
+<div align="center">
 
-Complete web frontend + Flask backend for the Surfin emotional drift detection app.
+<img src="public/assets/logo-full.png" width="240" alt="Surfin' logo">
 
-## Folder Structure
+# Surfin'
 
+**Notice the dip before it becomes a slump.**
+Personal-baseline emotional drift detection from journal text, with NLP, a transformer research engine and explainable output.
+
+![Python](https://img.shields.io/badge/python-3.10+-3b82f6) ![NLP](https://img.shields.io/badge/NLP-emotion%20classification-14b8a6) ![Transformer](https://img.shields.io/badge/model-DistilRoBERTa-6366f1) ![Privacy](https://img.shields.io/badge/data-stays%20in%20browser-0c8678) ![Deploy](https://img.shields.io/badge/deploy-Vercel-000) ![Visitors](https://visitor-badge.laobi.icu/badge?page_id=adithedev.Surfin)
+
+</div>
+
+## Why
+
+Mood apps score today. Surfin' asks a better question: *is today different from **your** normal?* It learns your own emotional baseline from journal entries and flags sustained drift, and shows which words drove every result.
+
+## By the numbers
+
+| | |
+|---|---|
+| Emotion classes per entry | **7** (joy, sadness, anger, fear, disgust, surprise, neutral) |
+| Research model | **DistilRoBERTa**, 6 layers, ~82M parameters |
+| Drift signals fused (research engine) | **5** |
+| Drift levels | **4** (normal / watch or mild / moderate or elevated / severe or high) |
+| Crisis detection | **2 layers**: pattern gate + model-score integration |
+| Server-side journal storage | **0** (stateless API, history in `localStorage`) |
+| Demo journey | **19 entries**; first dip (entry 7 → 8, valence +0.93 → −0.36) flagged immediately |
+
+## Results (research engine, 19-entry demo journal)
+
+![Emotional journey](docs/emotional_journey.png)
+![Emotion distribution](docs/emotion_distribution.png)
+
+> **Known limit:** the prototype's EWMA baseline kept adapting to sustained low mood, so drift fell back to *normal* after entry 11 while valence stayed near −0.9. The live engine freezes a median/MAD baseline on the first 7 entries to avoid this.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[Journal text] --> B[Emotion model<br/>7-class probabilities]
+  B --> C[Valence -1..+1]
+  C --> D[Personal baseline<br/>median + MAD]
+  D --> E[Drift score<br/>EWMA z · CUSUM · slope · streak]
+  B --> F[Safety gate<br/>negation-aware crisis detection]
+  E --> F
+  E --> G[Explainable UI<br/>token-level reasons]
+  F --> G
 ```
-your-projects/
-├── surfin_ml/              ← your existing ML pipeline
-│   ├── pipeline.py
-│   ├── models/
-│   └── ...
-└── surfin_website/         ← this folder
-    ├── app.py              ← Flask backend
-    ├── requirements.txt
-    ├── templates/
-    │   └── index.html      ← Full PC website
-    └── README.md
-```
 
-## Setup
+## Two engines
 
-### 1. Install web dependencies
-```powershell
-cd C:\surfin_website
-pip install flask flask-cors
-```
-
-### 2. Check the path in app.py
-Open `app.py` and confirm this line points to your surfin_ml folder:
-```python
-SURFIN_ML_PATH = os.path.join(os.path.dirname(__file__), '..', 'surfin_ml')
-```
-Adjust if your folder structure is different.
-
-### 3. Run
-```powershell
-python app.py
-```
-
-Open: **http://localhost:5000**
-
----
-
-## What Each File Does
-
-### `app.py` — Flask Backend
-| Endpoint | Method | What it does |
+| | Research engine (`research/`) | Live engine (`api/surfin_ml.py`) |
 |---|---|---|
-| `/` | GET | Serves the website |
-| `/api/login` | POST | Creates a user session |
-| `/api/analyze` | POST | Runs text through full ML pipeline |
-| `/api/history` | GET | Returns a user's journal history |
-| `/api/summary` | GET | Returns baseline summary |
-| `/api/chat` | POST | Context-aware chat responses |
+| Emotion model | DistilRoBERTa transformer (Hugging Face) | Explainable lexicon model with negation, intensifiers, emoji, Hinglish |
+| Drift signals | valence, negative ratio, moving average, dominant emotion, negative streak | EWMA z-score, CUSUM, trend slope, low-mood streak |
+| Baseline | EWMA | frozen median + MAD |
+| Dependencies | PyTorch + transformers | Flask only |
+| Best for | experiments, figures | free serverless demo, mobile app |
 
-### `templates/index.html` — PC Website
-- **Left sidebar** — navigation, user info, streak
-- **Center** — your phone app as a live mockup
-- **Right dashboard** — live ML results, drift score, emotion bars, valence chart
+## Safety
 
----
+Negation-aware crisis detection (`"I would never kill myself"` does not fire; `"my knee hurt"` does not fire) routes to India helplines: Tele-MANAS 14416, iCall 9152987821, emergency 112. Surfin' is a wellbeing-awareness project and **not** a medical or diagnostic tool.
 
-## Works Without ML Too
+## Run locally
 
-If the ML pipeline fails to load, the backend automatically runs in **DEMO MODE**
-— returning realistic mock data based on keyword detection. The website works fully.
-
----
-
-## PC Layout
-
+```bash
+pip install -r requirements.txt
+python app.py              # web demo http://localhost:5000 · mobile app /phone
+pip install pytest && pytest
+# research engine (optional, needs PyTorch)
+pip install -r research/requirements.txt
 ```
-┌──────────────┬─────────────────────────┬──────────────────┐
-│  Sidebar     │   Phone Mockup (live)   │  Live Dashboard  │
-│  280px       │   center stage          │  400px           │
-│              │                         │                  │
-│ · Navigate   │  [your app here]        │ · Drift Score    │
-│ · Insights   │                         │ · Emotion Bars   │
-│ · Support    │                         │ · Valence Chart  │
-│              │                         │ · Entry History  │
-│ [User Card]  │                         │ · Crisis Panel   │
-└──────────────┴─────────────────────────┴──────────────────┘
-```
+Place `emotion_classifier.py`, `baseline_modeler.py`, `drift_detector.py` and `crisis_detector.py` in `research/models/`.
 
----
+## Deploy
 
-## Demo Flow for Judges
+Push to GitHub → Vercel → **Add New Project** → Deploy. No settings needed.
 
-1. Open http://localhost:5000
-2. Type your name → click "Ride the wave"
-3. Pop a bubble (e.g. Anxious)
-4. Set intensity → "See what helps"
-5. Click "Write in journal" → type a journal entry → send
-6. Watch the **right dashboard update live** with ML results
-7. Chat with the bot in the Chat tab
+## API
+
+`GET /api/health` · `POST /api/analyze` · `POST /api/chat` · `POST /api/insights` · `GET /api/sample`
+
+## Roadmap
+
+- [ ] Benchmark the emotion model on a public dataset (GoEmotions) and publish real accuracy and F1
+- [ ] Swap the live engine's classifier for a quantised transformer
+- [ ] Clinician-reviewed crisis phrase list
+
+Built by [Adi](https://adi-thedev-portfolio.vercel.app) · [GitHub](https://github.com/adithedev) · [LinkedIn](https://www.linkedin.com/in/adi-thedev/)

@@ -196,6 +196,9 @@ html, body {
 .sos-contact h4 { font-size: 0.9rem; font-weight: 800; color: #e6edf3; }
 .sos-contact p { font-size: 0.75rem; color: #8b949e; font-weight: 500; }
 .sos-dismiss { width: 100%; padding: 13px; background: #21293a; border: 1px solid rgba(255,255,255,0.07); border-radius: 14px; font-family: 'Nunito', sans-serif; font-size: 0.9rem; font-weight: 700; color: #8b949e; cursor: pointer; }
+
+@media (max-width:520px){html,body{background:#fff}.phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none}}
+@media (max-width:520px) and (pointer:coarse){.status-bar{display:none}}
 </style>
 </head>
 <body>
@@ -213,13 +216,10 @@ html, body {
       </div>
       <div class="login-form">
         <div class="inp-wrap"><span class="inp-icon">👤</span><input type="text" placeholder="Your name" id="login-name" onkeydown="if(event.key==='Enter')doLogin()"></div>
-        <div class="inp-wrap"><span class="inp-icon">🔒</span><input type="password" placeholder="Password"></div>
-        <button class="btn-main" onclick="doLogin()">Ride the wave →</button>
-        <div class="login-divider">or</div>
-        <button class="btn-google" onclick="doLogin()"><span>🌐</span> Continue with Google</button>
-      </div>
-      <div class="login-footer">New here? <a onclick="doLogin()">Create an account</a></div>
-      <div class="safe-note">🔒 Your feelings are private. Always.</div>
+                <button class="btn-main" onclick="doLogin()">Ride the wave →</button>
+              </div>
+      <div class="login-footer"><a href="/">← Back to ML demo</a></div>
+      <div class="safe-note">🔒 No account needed. Nothing is stored on a server.</div>
     </div>
     <div class="sos-btn" onclick="openSOS()"><span class="sos-icon">🆘</span><span>SOS</span></div>
   </div>
@@ -368,8 +368,8 @@ html, body {
     <div class="sos-title">🆘 You're not alone</div>
     <div class="sos-sub">We noticed you might need support right now. Reach out to someone — it takes courage, and you have it.</div>
     <div class="sos-contacts">
-      <div class="sos-contact"><div class="sc-avatar">👩</div><div><h4>Mum</h4><p>📞 Tap to call · Trusted contact</p></div></div>
-      <div class="sos-contact"><div class="sc-avatar">💙</div><div><h4>iCall India Helpline</h4><p>📞 9152987821 · Available now</p></div></div>
+      <div class="sos-contact"><div class="sc-avatar">💙</div><div><h4>Tele-MANAS (24x7, Govt. of India)</h4><p>📞 14416 · Free</p></div></div>
+      <div class="sos-contact"><div class="sc-avatar">💙</div><div><h4>iCall India Helpline</h4><p>📞 9152987821 · iCall</p></div></div>
       <div class="sos-contact"><div class="sc-avatar">🌊</div><div><h4>Talk to Surfin AI</h4><p>💬 Open a safe space right now</p></div></div>
     </div>
     <button class="sos-dismiss" onclick="document.getElementById('sosOverlay').classList.remove('open')">I'm okay for now</button>
@@ -378,7 +378,7 @@ html, body {
 
 <script>
 // ─── CONFIG ───────────────────────────────────────────────────────────────────
-const BACKEND = 'http://localhost:5000'; // Flask backend URL
+const BACKEND = ''; // same-origin (works locally and on Vercel)
 
 // ─── STATE ───────────────────────────────────────────────────────────────────
 let currentScreen = 's-login';
@@ -573,8 +573,8 @@ function appendJournalEntry(text, em) {
       <div class="j-mood-chip"><span>${em?em.emoji:'📝'}</span><span style="color:var(--teal-dark)">${em?em.label:'Note'}</span></div>
       <span class="j-time">${now}</span>
     </div>
-    <div class="j-text">${text}</div>`;
-  container.prepend(entry);
+    <div class="j-text"></div>`;
+  entry.querySelector('.j-text').textContent=text; container.prepend(entry);
 }
 
 // ─── ML BACKEND ───────────────────────────────────────────────────────────────
@@ -582,7 +582,7 @@ function callBackend(endpoint, data, callback) {
   fetch(BACKEND + endpoint, {
     method: 'POST',
     headers: {'Content-Type':'application/json'},
-    body: JSON.stringify(data)
+    body: JSON.stringify(Object.assign({history: JSON.parse(localStorage.getItem('surfin_h')||'[]').slice(-60)}, data))
   }).then(r => r.json()).then(callback).catch(err => console.warn('Backend:', err));
 }
 
@@ -602,7 +602,7 @@ const botResponses=[
   "Sometimes our hardest feelings just need to be witnessed. You're doing that right now 🌊",
 ];
 let botIdx=0;
-const crisisWords=['suicid','kill myself','end it','want to die','hopeless','hurt myself'];
+const crisisWords=['suicid','kill myself','want to die','hurt myself','end my life'];
 function chatKeydown(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}}
 function sendChat(){
   const input=document.getElementById('chatInput');

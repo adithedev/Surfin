@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Surfin' · Emotional drift detection with NLP</title>
+<meta name="description" content="Surfin' learns your personal emotional baseline from journal entries and flags sustained drift early. Transformer-based research engine, explainable live demo.">
+<link rel="icon" href="/favicon.png" type="image/png">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7fafc;--card:#fff;--line:#e5ecf2;--tx:#14263a;--mu:#5d6f84;--teal:#14b8a6;--tealx:#0c8678;--blue:#3b82f6;--red:#e5484d;--amb:#c77d0a;--sh:0 1px 2px rgba(20,38,58,.05),0 12px 32px -12px rgba(20,38,58,.14)}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--tx);font:16px/1.6 Nunito,system-ui,sans-serif;overflow-x:hidden}
+a{color:var(--tealx);text-decoration:none}a:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid #14b8a655;outline-offset:2px}
+.w{max-width:1120px;margin:auto;padding:0 22px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+.brand{display:flex;align-items:center;gap:10px;font:600 1.45rem Fraunces,serif;color:var(--tx)}.brand img{height:40px;width:auto}
+nav .l{display:flex;gap:22px;align-items:center;font-weight:700;font-size:.92rem}nav .l a{color:var(--mu)}nav .l a:hover{color:var(--tx)}
+@media(max-width:700px){nav .l a:not(.btn){display:none}}
+.btn{display:inline-block;padding:11px 20px;border-radius:12px;font:700 .92rem Nunito,sans-serif;border:1px solid var(--line);background:#fff;color:var(--tx);cursor:pointer;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--sh)}.btn.p{background:linear-gradient(135deg,#2dd4bf,#3b82f6);border:0;color:#fff}
+.hero{position:relative;display:grid;grid-template-columns:1.15fr .85fr;gap:30px;align-items:center;padding:34px 0 24px}
+@media(max-width:900px){.hero{grid-template-columns:1fr;text-align:center}.hero .cta,.pills{justify-content:center}.phonewrap{margin:auto}}
+.wave{position:absolute;left:50%;width:100vw;margin-left:-50vw;bottom:0;height:120px;z-index:-1;overflow:hidden;pointer-events:none}
+.wave svg{position:absolute;left:0;bottom:0;width:200%;height:100%;animation:drift 16s linear infinite}.wave .w2{animation-duration:10s;animation-direction:reverse}@keyframes drift{to{transform:translateX(-50%)}}
+h1{font:600 clamp(2.3rem,5.4vw,3.7rem)/1.08 Fraunces,serif;letter-spacing:-.02em}
+.lead{color:var(--mu);font-size:1.12rem;max-width:560px;margin:18px 0 26px}.hero .lead{margin-inline:0}@media(max-width:900px){.hero .lead{margin-inline:auto}}
+.cta{display:flex;gap:10px;flex-wrap:wrap}.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.pills i{font-style:normal;font-size:.8rem;font-weight:700;color:var(--tealx);background:#14b8a61a;padding:5px 12px;border-radius:99px}
+.phonewrap{width:312px;height:676px;border-radius:44px;background:#14263a;padding:9px;box-shadow:0 40px 70px -24px rgba(20,38,58,.45);animation:float 6s ease-in-out infinite;flex-shrink:0}
+@keyframes float{50%{transform:translateY(-10px)}}
+.phonewrap .in{width:100%;height:100%;border-radius:36px;overflow:hidden;background:#fff}
+.phonewrap iframe{width:390px;height:844px;border:0;transform:scale(.7846);transform-origin:0 0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:34px 0}@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--sh)}
+.stat b{display:block;font:600 2.4rem/1 Fraunces,serif;background:linear-gradient(135deg,var(--tealx),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{display:block;margin-top:8px;color:var(--mu);font-size:.88rem}
+h2{font:600 clamp(1.7rem,3.4vw,2.3rem)/1.15 Fraunces,serif;margin:64px 0 8px;letter-spacing:-.01em}.sub{color:var(--mu);max-width:640px;margin-bottom:22px}
+.grid{display:grid;grid-template-columns:1fr 1.2fr;gap:18px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--sh)}
+h3{font:700 1rem Nunito,sans-serif;margin-bottom:10px}
+textarea{width:100%;min-height:124px;background:#f9fbfd;border:1px solid var(--line);border-radius:14px;color:var(--tx);padding:13px;font:inherit;resize:vertical}
+.moods,.ex{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.moods button,.ex button{background:#f4f8fb;border:1px solid var(--line);color:var(--tx);border-radius:99px;padding:5px 13px;cursor:pointer;font:600 .82rem Nunito}.moods button.on{border-color:var(--teal);background:#14b8a622}.ex button{color:var(--mu)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}.m{color:var(--mu);font-size:.88rem}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:.82rem}.bar span:first-child{width:68px;color:var(--mu)}.bar div{flex:1;height:9px;background:#eef3f7;border-radius:9px;overflow:hidden}.bar div i{display:block;height:100%;border-radius:9px;width:0;transition:width .8s cubic-bezier(.2,.8,.2,1)}.bar span:last-child{width:38px;text-align:right;font-weight:700}
+.gauge{height:12px;border-radius:9px;background:linear-gradient(90deg,#2dd4bf,#f5b942,#f0605d);position:relative;margin:12px 0}.gauge i{position:absolute;top:-5px;width:6px;height:22px;background:var(--tx);border-radius:3px;transition:left .8s cubic-bezier(.2,.8,.2,1)}
+.big{font:600 2rem Fraunces,serif;text-transform:capitalize}.tag{display:inline-block;padding:3px 11px;border-radius:99px;font-size:.74rem;font-weight:800;margin-left:6px;vertical-align:middle}
+.NORMAL,.SAFE{background:#14b8a622;color:var(--tealx)}.LEARNING{background:#3b82f61f;color:#2a62c4}.WATCH{background:#f5b94233;color:var(--amb)}.ELEVATED,.HIGH,.CRISIS{background:#e5484d1f;color:var(--red)}
+.tok{display:inline-block;margin:3px;padding:3px 10px;border-radius:8px;font-size:.8rem;background:#f4f8fb;border:1px solid var(--line);animation:pop .35s both}@keyframes pop{from{opacity:0;transform:scale(.85)}}
+ul.s{padding-left:18px;color:var(--amb);font-size:.88rem;margin-top:8px}
+.alert{display:none;background:#e5484d12;border:1px solid #e5484d55;border-radius:14px;padding:13px;margin-top:12px;font-size:.9rem}
+.figs{display:grid;grid-template-columns:1fr;gap:18px}.figs img{width:100%;border-radius:14px;border:1px solid var(--line);background:#fff;display:block}.figs p{margin-top:10px;color:var(--mu);font-size:.9rem}
+.flow{display:grid;gap:0;max-width:760px}.flow div{position:relative;padding:0 0 22px 54px}.flow div:before{content:"";position:absolute;left:17px;top:36px;bottom:0;width:2px;background:linear-gradient(var(--teal),#3b82f633)}.flow div:last-child:before{display:none}
+.flow b{position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#2dd4bf,#3b82f6);color:#fff;display:grid;place-items:center;font:800 .9rem Nunito}
+.flow h3{margin:4px 0 2px}.flow p{color:var(--mu);font-size:.93rem}
+table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mu);font-weight:700}.tw{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh)}
+.about{display:grid;grid-template-columns:200px 1fr;gap:26px;align-items:center;margin-top:20px}@media(max-width:640px){.about{grid-template-columns:1fr;text-align:center}.about img{margin:auto}}
+.about img{width:200px;height:200px;object-fit:cover;object-position:50% 25%;border-radius:28px;box-shadow:var(--sh)}
+footer{border-top:1px solid var(--line);margin-top:64px;padding:28px 0 calc(40px + env(safe-area-inset-bottom));color:var(--mu);font-size:.86rem;text-align:center}footer a{margin:0 10px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div class="w">
+<nav><a class="brand" href="/"><img src="/assets/logo-mark.png" alt="Surfin logo">Surfin'</a><div class="l"><a href="#demo">Live demo</a><a href="#results">Results</a><a href="#how">How it works</a><a class="btn" href="https://github.com/adithedev/Surfin" target="_blank" rel="noopener">GitHub</a></div></nav>
+
+<header class="hero"><div class="wave"><svg viewBox="0 0 2400 200" preserveAspectRatio="none" class="w1"><path d="M0 100q75 -70 150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0V200H0z" fill="#14b8a61f"/></svg><svg viewBox="0 0 2400 200" preserveAspectRatio="none" class="w2"><path d="M0 100q75 -50 150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0V200H0z" fill="#3b82f61a"/></svg></div>
+<div><h1>Notice the dip before it becomes a slump.</h1>
+<p class="lead">Surfin' learns what normal feels like for you, then flags when your journal entries start drifting away from it. Every flag shows exactly which words moved the score.</p>
+<div class="cta"><a class="btn p" href="#demo">Try the live demo</a><button class="btn" onclick="sample()">Load a 14-day journey</button></div>
+<div class="pills"><i>NLP</i><i>Transformer research engine</i><i>Personal baseline</i><i>Explainable</i><i>Privacy-first</i><i id="views" hidden></i></div></div>
+<div class="phonewrap"><div class="in"><iframe src="/phone" title="Surfin' mobile app" loading="lazy"></iframe></div></div></header>
+
+<section class="stats" id="stats">
+<div class="stat"><b data-n="82" data-s="M">0</b><span>parameters in the DistilRoBERTa emotion transformer (research engine)</span></div>
+<div class="stat"><b data-n="7">0</b><span>emotion classes scored on every entry</span></div>
+<div class="stat"><b data-n="5">0</b><span>drift signals fused into a single 0–1 score</span></div>
+<div class="stat"><b data-n="0">0</b><span>journal entries stored on our servers; history stays in your browser</span></div></section>
+
+<h2 id="demo">Try it on your own words</h2><p class="sub">This runs the lightweight live engine. Entries are analysed by the API and saved only in your browser.</p>
+<section class="grid">
+<div class="card"><h3>Journal entry</h3>
+<textarea id="t" placeholder="How are you feeling today?"></textarea>
+<div class="ex" id="exs"></div><div class="moods" id="moods"></div>
+<div class="row"><button class="btn p" onclick="go()">Analyze entry</button><button class="btn" onclick="reset()">Clear history</button><small class="m" id="cnt"></small></div>
+<div class="alert" id="al"></div>
+<h3 style="margin-top:22px">Why this result</h3><div id="exp" class="m">Run an analysis to see which words drove the prediction.</div></div>
+<div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px"><div><div class="m">Top emotion</div><span class="big" id="emo">–</span></div>
+<div><div class="m">Drift score</div><span class="big" id="ds">–</span><span class="tag LEARNING" id="dl">–</span></div>
+<div><div class="m">Risk</div><span class="tag SAFE" id="rk" style="margin:8px 0 0">–</span></div></div>
+<div class="gauge"><i id="gm" style="left:0"></i></div><div class="m" id="dm">Each entry is compared with your own baseline.</div><ul class="s" id="sg"></ul>
+<h3 style="margin-top:16px">Emotion probabilities</h3><div id="bars"></div>
+<h3 style="margin-top:16px">Valence vs. your baseline</h3><svg id="ch" viewBox="0 0 520 170" width="100%" role="img" aria-label="Valence timeline"></svg></div></section>
+
+<h2 id="results">What the pipeline sees</h2><p class="sub">Output of the transformer research engine on a 19-entry journal that starts upbeat and declines.</p>
+<section class="card figs"><div><img src="/assets/emotional_journey.png" alt="Valence, drift score and crisis risk per entry" loading="lazy"><p>Valence falls from +0.93 at entry 7 to −0.36 at entry 8, and the drift detector flags that first dip immediately. Crisis risk climbs as the language hardens and reaches 1.0 at entry 19.</p></div>
+<div><img src="/assets/emotion_distribution.png" alt="Emotion distribution over time" loading="lazy"><p>Joy dominates entries 1–7, then fear and anger appear, then sadness takes over from entry 11.</p></div>
+<p><b>Known limit:</b> in this prototype the EWMA baseline kept adapting to the low mood, so the drift score slid back to normal after entry 11 even though valence stayed near −0.9. The live engine fixes this by freezing a median/MAD baseline on your first 7 entries.</p></section>
+
+<h2 id="how">How it works</h2><p class="sub">A short pipeline where every step can be inspected.</p>
+<section class="flow">
+<div><b>1</b><h3>Emotion classification</h3><p>Journal text is scored across 7 emotions. The research engine uses a DistilRoBERTa transformer; the live demo uses a negation-, intensifier- and emoji-aware model with Hinglish support and a softmax output.</p></div>
+<div><b>2</b><h3>Valence</h3><p>Probabilities are collapsed into a single score between −1 and +1 so each entry becomes a point on your timeline.</p></div>
+<div><b>3</b><h3>Personal baseline</h3><p>Median and MAD over your first 7 entries define your normal and resist one-off outliers.</p></div>
+<div><b>4</b><h3>Drift detection</h3><p>EWMA z-score, CUSUM change detection, trend slope and low-mood streaks combine into one score: normal, watch, elevated or high.</p></div>
+<div><b>5</b><h3>Safety gate</h3><p>Negation-aware crisis phrases trigger India helplines (Tele-MANAS 14416, iCall, 112). "My knee hurt" does not trigger anything.</p></div></section>
+
+<h2>Two engines, one pipeline</h2>
+<div class="tw"><table><tr><th></th><th>Research engine</th><th>Live demo engine</th></tr>
+<tr><td>Emotion model</td><td>DistilRoBERTa transformer via Hugging Face</td><td>Explainable lexicon model, pure Python</td></tr>
+<tr><td>Drift signals</td><td>Valence, negative ratio, moving average, dominant emotion, negative streak</td><td>EWMA z-score, CUSUM, slope, streak</td></tr>
+<tr><td>Hosting</td><td>Needs PyTorch and model weights</td><td>Free serverless, no heavy dependencies</td></tr>
+<tr><td>Use</td><td>Experiments and figures</td><td>This page and the mobile app</td></tr></table></div>
+<p class="m" style="margin-top:14px">Surfin' is a wellbeing-awareness project, not a medical or diagnostic tool.</p>
+
+<h2>Built by</h2>
+<section class="about"><img src="/assets/adi.jpg" alt="Portrait of Adi"><div><h3 style="font:600 1.5rem Fraunces,serif">Adi</h3><p class="m" style="font-size:1rem;margin:6px 0 14px">Builds ML products with a focus on explainability and safety. Surfin' is a hands-on exploration of NLP for emotional wellbeing.</p>
+<a class="btn" href="https://adi-thedev-portfolio.vercel.app" target="_blank" rel="noopener">Portfolio</a> <a class="btn" href="https://www.linkedin.com/in/adi-thedev/" target="_blank" rel="noopener">LinkedIn</a></div></section>
+
+<footer><p class="m" id="vf" hidden style="margin-bottom:10px">Total visits: <b id="vc"></b></p><a href="https://github.com/adithedev/Surfin" target="_blank" rel="noopener">GitHub</a><a href="/phone">Mobile app</a><br>If you are in distress, India: Tele-MANAS 14416 · iCall 9152987821 · Emergency 112</footer></div>
+<script>
+const C={joy:'#14b8a6',sadness:'#3b82f6',fear:'#f0a020',anger:'#e5484d',disgust:'#8da03a',surprise:'#e0559a',neutral:'#94a3b8'};
+const $=id=>document.getElementById(id);let H=[],mood=null;
+try{H=JSON.parse(localStorage.getItem('surfin_h')||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem('surfin_h',JSON.stringify(H.slice(-200)))}catch(e){}};
+['Sad','Anxious','Stressed','Lonely','Angry','Overwhelmed','Numb','Hopeful'].forEach(m=>{const b=document.createElement('button');b.textContent=m;b.onclick=()=>{mood=mood===m?null:m;[...$('moods').children].forEach(x=>x.classList.toggle('on',x.textContent===mood))};$('moods').appendChild(b)});
+[['A good day','Great day, finished my project and went for a walk. Feeling happy!'],['A heavy day','Everything feels heavy. I am so tired of pretending I am fine.'],['Mixed','Stressed about deadlines but proud of how I handled the meeting.']].forEach(([l,t])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{$('t').value=t};$('exs').appendChild(b)});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p,b){const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});if(!r.ok)throw new Error(r.status);return r.json()}
+async function go(){const text=$('t').value.trim();if(!text)return;
+ try{const r=await api('/api/analyze',{text,mood,history:H.slice(-60)});r.timestamp=new Date().toISOString();r.text=text;H.push(r);save();$('t').value='';show(r)}
+ catch(e){$('exp').textContent='Could not reach the API. Start the server with python app.py and try again.'}}
+function show(r){$('cnt').textContent=H.length+' entries stored locally';
+ $('emo').textContent=r.top_emotion;$('emo').style.color=C[r.top_emotion];
+ $('ds').textContent=r.drift_score.toFixed(2);$('dl').textContent=r.drift_level;$('dl').className='tag '+r.drift_level;
+ $('rk').textContent=r.risk_level;$('rk').className='tag '+r.risk_level;$('gm').style.left=`calc(${r.drift_score*100}% - 3px)`;
+ $('dm').textContent=r.drift_message+' '+r.drift_action;
+ $('sg').innerHTML=r.signals_triggered.map(s=>'<li>'+esc(s)+'</li>').join('');
+ $('bars').innerHTML=Object.entries(r.all_scores).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><span>${k}</span><div><i data-w="${v*100}" style="background:${C[k]}"></i></div><span>${(v*100).toFixed(0)}%</span></div>`).join('');
+ requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#bars i').forEach(i=>i.style.width=i.dataset.w+'%')));
+ $('exp').innerHTML=r.explain&&r.explain.length?r.explain.map((x,i)=>`<span class="tok" style="border-color:${C[x.emotion]};animation-delay:${i*60}ms">${esc(x.token)} → ${x.emotion} <b>+${x.weight}</b></span>`).join(''):'No emotion words detected, so the model leaned neutral.';
+ const a=$('al');if(r.risk_level==='CRISIS'||r.risk_level==='ELEVATED'){a.style.display='block';a.innerHTML='<b>'+esc(r.crisis_message||'Support is available.')+'</b><br>'+r.resources.map(x=>esc(x.name)+': <b>'+esc(x.contact)+'</b>').join(' · ')}else a.style.display='none';
+ chart(r)}
+function chart(r){const v=H.map(h=>h.valence),n=v.length,W=520,Hh=170,x=i=>20+(n<2?0:i*(W-40)/(n-1)),y=q=>Hh-20-((q+1)/2)*(Hh-40);
+ let s=`<line x1="20" x2="${W-20}" y1="${y(0)}" y2="${y(0)}" stroke="#d5e0e9"/><text x="2" y="${y(1)+4}" fill="#5d6f84" font-size="10">+1</text><text x="2" y="${y(-1)}" fill="#5d6f84" font-size="10">−1</text>`;
+ const m=r.baseline_valence_mean,sg=r.baseline_sigma;
+ if(m!=null&&sg)s+=`<rect x="20" width="${W-40}" y="${y(Math.min(1,m+sg))}" height="${y(Math.max(-1,m-sg))-y(Math.min(1,m+sg))}" fill="#14b8a6" opacity=".12"/><line x1="20" x2="${W-20}" y1="${y(m)}" y2="${y(m)}" stroke="#14b8a6" stroke-dasharray="4"/>`;
+ s+=`<polyline fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linejoin="round" points="${v.map((q,i)=>x(i)+','+y(q)).join(' ')}"/>`;
+ H.forEach((h,i)=>{const c=['ELEVATED','HIGH'].includes(h.drift_level)?'#e5484d':h.drift_level==='WATCH'?'#f0a020':'#14b8a6';s+=`<circle cx="${x(i)}" cy="${y(h.valence)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/>`});
+ $('ch').innerHTML=s}
+async function sample(){const d=await api('/api/sample');H=d.entries;save();show(H[H.length-1]);$('demo').scrollIntoView({behavior:'smooth'})}
+function reset(){H=[];save();$('cnt').textContent='';$('ch').innerHTML='';$('bars').innerHTML='';$('exp').textContent='History cleared.'}
+if(H.length)show(H[H.length-1]);$('t').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))go()});
+// visitor counter (counts once per browser session; hides itself if the service is unreachable)
+(async()=>{try{let seen=false;try{seen=sessionStorage.getItem('sv')==='1'}catch(e){}
+ const r=await fetch('https://api.counterapi.dev/v1/surfin-adithedev/visits'+(seen?'':'/up'));const d=await r.json();const n=Number(d.count);if(!isFinite(n))throw 0;
+ try{sessionStorage.setItem('sv','1')}catch(e){}
+ $('views').textContent='👁 '+n.toLocaleString()+' visits';$('views').hidden=false;$('vc').textContent=n.toLocaleString();$('vf').hidden=false}catch(e){}})();
+// count-up, once
+document.querySelectorAll('[data-n]').forEach(el=>{new IntersectionObserver((es,o)=>es.forEach(e=>{if(!e.isIntersecting)return;o.disconnect();const t=+el.dataset.n,sf=el.dataset.s||'',t0=performance.now();(function f(n){const p=Math.min(1,(n-t0)/900);el.textContent=Math.round(t*(1-Math.pow(1-p,3)))+sf;if(p<1)requestAnimationFrame(f)})(t0)}),{threshold:.6}).observe(el)});
+</script></body></html>
