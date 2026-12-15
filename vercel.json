@@ -1,9 +1,8 @@
 {
-  "functions": { "api/index.py": { "includeFiles": "public/**" } },
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index" },
-    { "source": "/assets/(.*)", "destination": "/api/index" },
-    { "source": "/favicon.png", "destination": "/api/index" },
-    { "source": "/phone", "destination": "/phone.html" }
+  "builds": [
+    { "src": "app.py", "use": "@vercel/python", "config": { "includeFiles": ["public/**", "surfin_ml.py"] } }
+  ],
+  "routes": [
+    { "src": "/(.*)", "dest": "app.py" }
   ]
 }
